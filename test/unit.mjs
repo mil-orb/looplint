@@ -29,3 +29,29 @@ test('rejects oversized input, invalid signature and one frame', () => {
   gif.writeUInt16LE(65535,6);
   assert.throws(()=>inspect(gif),/Canvas/);
 });
+
+test('rejects invalid bounds, malformed controls and excessive frame counts', () => {
+  const frame = Buffer.from([44,0,0,0,0,1,0,1,0,0,2,2,68,1,0]);
+  const wrap = (n, side) => Buffer.concat([Buffer.from('GIF89a'),
+    Buffer.from([side,0,side,0,128,0,0,0,0,0,255,255,255]), ...Array(n).fill(frame), Buffer.from([59])]);
+  assert.throws(()=>inspect(wrap(501,1)),/500 frames/);
+  assert.throws(()=>inspect(wrap(500,255)),/30 million/);
+  const gif=wrap(2,1);
+  gif[20]=1;
+  assert.throws(()=>inspect(gif),/outside canvas/);
+  const bad=example([0,1]);
+  bad[bad.indexOf(Buffer.from([33,249,4]))+2]=250;
+  assert.throws(()=>inspect(bad),/control block/);
+});
+
+test('small cyclic runs agree with a separate rotated sequence oracle', () => {
+  for (let len=2;len<=10;len++) for(let mask=1;mask<(1<<len);mask+=2) {
+    const flags=Array.from({length:len},(_,i)=>!!(mask & (1<<i)));
+    const delays=flags.map((_,i)=>10*i);
+    const expected=flags.map((_,i)=>i).filter(i=>
+      flags.slice(0,i+1).every(Boolean) || flags.slice(i).every(Boolean));
+    const result=summarize(delays,flags);
+    assert.deepEqual([...result.frames].sort((a,b)=>a-b),expected);
+    assert.equal(result.hold,expected.reduce((sum,i)=>sum+delays[i],0));
+  }
+});

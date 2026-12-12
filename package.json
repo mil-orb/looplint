@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test/unit.mjs",
-    "test:browser": "node test/browser.mjs"
+    "test:browser": "node test/browser.mjs",
+    "test:live": "node test/browser.mjs --live"
   },
   "devDependencies": { "playwright-core": "1.66.0" },
   "license": "MIT"
