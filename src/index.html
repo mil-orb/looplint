@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Looplint | GIF timing inspector</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f0f1e9;--muted:#b6b9bf;--line:#383940;--lime:#ddfc79;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:#141518;color:var(--paper);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:0 32px 36px}
+header,.row,footer,.group{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between}
+header{padding:26px 0;border-bottom:1px solid var(--line)}
+.logo{font-size:25px;letter-spacing:-1.3px;font-weight:750;display:flex;align-items:center;gap:12px}
+.logo:before{content:'';height:22px;width:32px;border:5px solid var(--lime);border-radius:20px;transform:rotate(-28deg)}
+button{background:#292a30;color:inherit;border:1px solid #46474e;border-radius:8px;font:600 14px/1.2 system-ui;padding:12px 17px;cursor:pointer;min-height:42px}
+button:hover{border-color:var(--lime);color:var(--lime)}
+button:focus-visible,input:focus-visible{outline:3px solid #a699ff;outline-offset:4px}
+button:disabled{opacity:.6}
+#open{background:var(--lime);color:#181c12;border-color:transparent}
+#open:hover{background:#eeffb4}
+.intro{margin:30px 0 22px}
+h1{font-size:clamp(27px,4vw,42px);letter-spacing:-.045em;line-height:1.12;margin:0 0 10px}
+p{color:var(--muted);margin:0}
+#status:not(:empty){color:var(--lime);padding:16px 0}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#1c1d21}
+.viewport{background:#0e0f12;display:grid;place-items:center;min-width:0;position:relative}
+canvas{width:100%;height:100%;position:absolute;object-fit:contain;image-rendering:pixelated}
+aside{padding:28px 32px;min-width:0}
+.label,#meta,#counter,#time,#note,#name,footer{font:14px/1.5 var(--mono);color:var(--muted)}
+.label{letter-spacing:.09em;text-transform:uppercase;font-size:13px;color:var(--lime)}
+.value{font-size:clamp(50px,7vw,82px);font-weight:550;line-height:1.18;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.value small{font-size:.46em;margin-left:8px;letter-spacing:-.03em;color:var(--lime)}
+#matches{display:flex;gap:8px;flex-wrap:wrap;max-height:108px;overflow:auto;margin:16px 0}
+#matches button{white-space:pre;font:14px var(--mono);color:var(--lime);border-color:#51593d;background:#292f22}
+#name{color:var(--paper);overflow-wrap:anywhere}
+#meta{margin-bottom:22px}
+#info{font-size:15px}
+.transport{margin:20px 0 14px;flex-wrap:wrap}
+#play{min-width:84px}
+#ticks{height:42px;display:flex;align-items:end;gap:2px}
+#ticks span{flex:1;background:#585967;border-radius:3px 3px 0 0}
+#ticks .match{background:var(--lime)}
+#ticks .current{border-top:5px solid white}
+#seek{margin:4px 0 10px;width:100%;accent-color:var(--lime);cursor:pointer;height:24px}
+footer{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;flex-wrap:wrap}
+#note{font-size:13px}
+@media(max-width:740px){
+main{padding:0 16px 24px}
+header{padding:16px 0;flex-wrap:wrap}
+.logo{font-size:21px;gap:8px}
+.logo:before{width:24px;height:16px;border-width:4px}
+.group{gap:6px}
+button{padding:10px}
+.grid{grid-template-columns:1fr}
+.viewport{aspect-ratio:3/2}
+aside{padding:18px}
+#meta{margin-bottom:12px}
+.intro{margin:22px 0 18px}
+#matches{margin:10px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo">Looplint</div><div class="group"><button id="demo">Try sample</button><button id="open">Open GIF</button></div></header>
+<input type="file" hidden id="file" accept="image/gif,.gif">
+<div class="intro"><h1>Where does the loop pause?</h1><p>Drop a GIF to compare its last and first frames. Your file stays on this device.</p></div>
+<noscript>Enable JavaScript to inspect frames.</noscript>
+<div role="status" id="status"></div>
+<section id="results" hidden aria-label="Timing analysis">
+<div class="grid">
+<div class="viewport"><canvas id="screen" aria-label="Selected GIF frame"></canvas></div>
+<aside aria-live="polite">
+<div id="name"></div><div id="meta"></div>
+<div class="label" id="kind"></div>
+<div class="value"><span id="hold"></span><small>ms</small></div>
+<div id="matches" aria-label="Frames in this hold"></div>
+<p id="info"></p>
+</aside>
+</div>
+<div class="row transport">
+<div class="group"><button id="prev" aria-label="Previous frame">←</button><button id="play">Play</button><button id="next" aria-label="Next frame">→</button></div>
+<div class="group"><span id="counter"></span><span id="time"></span></div>
+</div>
+<div id="ticks" aria-hidden="true"></div>
+<input type="range" min="0" value="0" id="seek" aria-label="Select frame">
+<p id="note"></p>
+<footer><span>Looplint 0.1.0</span><button id="save">Save JSON report</button></footer>
+</section>
+</main>
+<script>APP_CODE</script>
+</body>
+</html>
