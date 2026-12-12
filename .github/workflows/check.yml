@@ -53,8 +53,57 @@ jobs:
           subject-name: looplint.html
           subject-digest: sha256:${{ needs.verify.outputs.digest }}
           create-storage-record: false
+  security:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      checks: read
+      security-events: read
+    steps:
+      - name: Require both CodeQL analyses for this commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          for attempt in {1..48}; do
+            # Match the default setup suite so an unrelated job with the same name cannot satisfy the gate.
+            suite=$(gh api "$repo/actions/runs?head_sha=$GITHUB_SHA&per_page=100" --paginate --slurp |
+              jq -r --arg sha "$GITHUB_SHA" '
+                [.[] | .workflow_runs[] | select(.head_sha == $sha and .event == "dynamic"
+                  and .path == "dynamic/github-code-scanning/codeql")]
+                | max_by(.id) | .check_suite_id // empty')
+            if [[ "$suite" =~ ^[0-9]+$ ]]; then
+              result=$(gh api "$repo/check-suites/$suite/check-runs?filter=latest&per_page=100" --paginate --slurp |
+                jq -r --arg sha "$GITHUB_SHA" '
+                  ["Analyze (actions)", "Analyze (javascript-typescript)"] as $required |
+                  [.[] | .check_runs[] | select(.head_sha == $sha and .app.id == 15368)
+                    | select(.name as $name | $required | index($name))] as $checks |
+                  if any($checks[]; .status == "completed" and .conclusion != "success") then "failed"
+                  elif ($checks | map(.name) | sort) == $required
+                    and all($checks[]; .status == "completed" and .conclusion == "success") then "passed"
+                  else "waiting" end')
+              case "$result" in
+                passed)
+                  count=$(gh api "$repo/code-scanning/alerts?state=open&ref=refs/heads/main&per_page=1" --jq 'length')
+                  if [[ "$count" != "0" ]]; then
+                    echo "::error::Review code scanning alerts before deployment"
+                    exit 1
+                  fi
+                  echo "Both CodeQL analyses passed for $GITHUB_SHA"
+                  exit 0 ;;
+                failed) echo "::error::CodeQL did not succeed for $GITHUB_SHA"; exit 1 ;;
+              esac
+            fi
+            sleep 10
+          done
+          echo "::error::Timed out waiting for CodeQL for $GITHUB_SHA"
+          exit 1
   deploy:
-    needs: provenance
+    needs: [provenance, security]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
